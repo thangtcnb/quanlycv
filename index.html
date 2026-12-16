@@ -384,8 +384,19 @@
                   class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition resize-y"></textarea>
               </div>
 
-              <!-- 8. Công văn phản hồi Section (chỉ dành cho Công văn Đi) -->
-              <div id="hasResponseCheckboxContainer" class="hidden pt-2 border-t border-slate-200">
+              <!-- 8. Tùy chọn Công văn Đi: Có đóng dấu -->
+              <div id="hasStampCheckboxContainer" class="hidden pt-2 border-t border-slate-200">
+                <label class="flex items-center space-x-2.5 cursor-pointer">
+                  <input type="checkbox" id="hasStampDoc" class="w-4 h-4 text-rose-600 rounded border-slate-300 focus:ring-rose-500 transition">
+                  <span class="text-xs font-bold text-slate-800 flex items-center">
+                    <i class="fa-solid fa-stamp mr-1.5 text-rose-600"></i>
+                    Có đóng dấu
+                  </span>
+                </label>
+              </div>
+
+              <!-- 9. Công văn phản hồi Section (chỉ dành cho Công văn Đi) -->
+              <div id="hasResponseCheckboxContainer" class="hidden pt-1">
                 <label class="flex items-center space-x-2.5 cursor-pointer">
                   <input type="checkbox" id="hasResponseDoc" class="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500 transition">
                   <span class="text-xs font-bold text-indigo-900 flex items-center">
@@ -1050,6 +1061,6 @@
   </div>
 
   <!-- App Script -->
-  <script type="module" src="js/app.js?v=20261101b"></script>
+  <script type="module" src="js/app.js?v=20261216a"></script>
 </body>
 </html>

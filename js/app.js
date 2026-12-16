@@ -113,7 +113,9 @@ const ngayBanHanhInput = document.getElementById("ngayBanHanh");
 const driveLinkInput = document.getElementById("driveLink");
 const trichYeuInput = document.getElementById("trichYeu");
 
-// DOM Elements - Response Document Form
+// DOM Elements - Outgoing Options & Response Document Form
+const hasStampCheckboxContainer = document.getElementById("hasStampCheckboxContainer");
+const hasStampDocInput = document.getElementById("hasStampDoc");
 const hasResponseCheckboxContainer = document.getElementById("hasResponseCheckboxContainer");
 const hasResponseDocInput = document.getElementById("hasResponseDoc");
 const responseDocSection = document.getElementById("responseDocSection");
@@ -210,6 +212,33 @@ function getDisplayLoaiCongVan(loai) {
   if (isCongVanDi(loai)) return "Công văn Đi";
   if (isCongVanDen(loai)) return "Công văn Đến";
   return loai || "";
+}
+
+/**
+ * Render classification badge along with a red dot indicator when an outgoing dispatch is stamped.
+ */
+function renderLoaiCongVanBadge(item, includeIcon = true) {
+  const isDen = isCongVanDen(item.loai_cong_van);
+  const badgeClass = isDen
+    ? "bg-blue-100 text-blue-800 border-blue-200"
+    : "bg-purple-100 text-purple-800 border-purple-200";
+  const iconHtml = includeIcon
+    ? `<i class="fa-solid ${isDen ? "fa-inbox" : "fa-paper-plane"} mr-1"></i>`
+    : "";
+  const hasStamp = !isDen && Boolean(item.co_dong_dau);
+  const stampDotHtml = hasStamp
+    ? `<span class="inline-block w-2.5 h-2.5 rounded-full bg-red-600 ring-2 ring-red-100 flex-shrink-0" title="Công văn đi có đóng dấu" aria-label="Có đóng dấu"></span>`
+    : "";
+
+  return `
+    <span class="inline-flex items-center gap-1.5 whitespace-nowrap">
+      <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold border whitespace-nowrap ${badgeClass}">
+        ${iconHtml}
+        ${escapeHtml(getDisplayLoaiCongVan(item.loai_cong_van))}
+      </span>
+      ${stampDotHtml}
+    </span>
+  `;
 }
 
 // Toast Notification Function
@@ -637,7 +666,9 @@ function updateDynamicUnitField() {
       unitInputText.setAttribute("required", "true");
     }
 
-    // Hide response section for incoming documents
+    // Hide outgoing options & response section for incoming documents
+    if (hasStampCheckboxContainer) hasStampCheckboxContainer.classList.add("hidden");
+    if (hasStampDocInput) hasStampDocInput.checked = false;
     if (hasResponseCheckboxContainer) hasResponseCheckboxContainer.classList.add("hidden");
     if (responseDocSection) responseDocSection.classList.add("hidden");
     if (hasResponseDocInput) hasResponseDocInput.checked = false;
@@ -654,7 +685,8 @@ function updateDynamicUnitField() {
 
     updateSubUnitOptions();
 
-    // Show response checkbox container for outgoing documents
+    // Show outgoing options & response checkbox container for outgoing documents
+    if (hasStampCheckboxContainer) hasStampCheckboxContainer.classList.remove("hidden");
     if (hasResponseCheckboxContainer) hasResponseCheckboxContainer.classList.remove("hidden");
     toggleResponseDocFields(hasResponseDocInput ? hasResponseDocInput.checked : false);
   }
@@ -783,6 +815,7 @@ if (form) {
         if (donViChiTiet) {
           dispatchData.don_vi_chi_tiet = donViChiTiet;
         }
+        dispatchData.co_dong_dau = Boolean(hasStampDocInput && hasStampDocInput.checked);
       }
 
     if (currentDoc && currentDoc.response_doc_id) {
@@ -904,6 +937,7 @@ function resetForm() {
 
   loaiCongVanInput.value = "Công văn Đến";
   if (nguonCongVanSelect) nguonCongVanSelect.value = "UFM Cơ sở chính";
+  if (hasStampDocInput) hasStampDocInput.checked = false;
   if (hasResponseDocInput) hasResponseDocInput.checked = false;
   if (responseSoKyHieuInput) responseSoKyHieuInput.value = "";
   if (responseNgayBanHanhInput) responseNgayBanHanhInput.value = "";
@@ -969,6 +1003,10 @@ window.editDispatch = function(id) {
   ngayBanHanhInput.value = item.ngay_ban_hanh || "";
   trichYeuInput.value = item.trich_yeu || "";
   driveLinkInput.value = item.drive_link || item.link_google_drive || "";
+
+  if (hasStampDocInput) {
+    hasStampDocInput.checked = !isCongVanDen(item.loai_cong_van) && Boolean(item.co_dong_dau);
+  }
 
   // Load linked response document data if exists
   if (isCongVanDi(item.loai_cong_van) && item.response_doc_id) {
@@ -1484,11 +1522,6 @@ function renderDispatchList() {
   }
 
   dispatchTableBody.innerHTML = currentItems.map((item, index) => {
-    const isDen = isCongVanDen(item.loai_cong_van);
-    const badgeClass = isDen
-      ? "bg-blue-100 text-blue-800 border-blue-200"
-      : "bg-purple-100 text-purple-800 border-purple-200";
-
     const rowNum = startIndex + index + 1;
     const driveUrl = item.drive_link || item.link_google_drive || "";
     const hasDriveLink = driveUrl && driveUrl.trim() !== "";
@@ -1521,10 +1554,7 @@ function renderDispatchList() {
           ` : ""}
         </td>
         <td class="px-2.5 py-3">
-          <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold border whitespace-nowrap ${badgeClass}">
-            <i class="fa-solid ${isDen ? 'fa-inbox' : 'fa-paper-plane'} mr-1"></i>
-            ${escapeHtml(getDisplayLoaiCongVan(item.loai_cong_van))}
-          </span>
+          ${renderLoaiCongVanBadge(item, true)}
         </td>
         <td class="px-2.5 py-3 text-slate-700 font-medium break-words">
           ${escapeHtml(item.loai_van_ban)}
@@ -1933,10 +1963,6 @@ function renderStatDetailTable() {
   }
 
   statDetailTableBody.innerHTML = currentItems.map((item, index) => {
-    const isDen = isCongVanDen(item.loai_cong_van);
-    const badgeClass = isDen
-      ? "bg-blue-100 text-blue-800 border-blue-200"
-      : "bg-purple-100 text-purple-800 border-purple-200";
     const driveUrl = item.drive_link || item.link_google_drive || "";
     const hasDriveLink = driveUrl && driveUrl.trim() !== "";
     const hasResponse = isCongVanDi(item.loai_cong_van) && item.response_doc_id;
@@ -1967,9 +1993,7 @@ function renderStatDetailTable() {
           ` : ""}
         </td>
         <td class="px-3 py-2.5">
-          <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold border ${badgeClass}">
-            ${escapeHtml(getDisplayLoaiCongVan(item.loai_cong_van))}
-          </span>
+          ${renderLoaiCongVanBadge(item, false)}
         </td>
         <td class="px-3 py-2.5 text-slate-700 font-medium">${escapeHtml(item.loai_van_ban)}</td>
         <td class="px-3 py-2.5 text-slate-700 break-words">
