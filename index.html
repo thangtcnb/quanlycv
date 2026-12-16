@@ -722,6 +722,14 @@
                 </select>
               </div>
 
+              <!-- 4b. Logic Lọc Chi tiết Đơn vị UFM Cơ sở chính (Hiện khi chọn Công văn Đến + UFM Cơ sở chính) -->
+              <div id="statUfmDeptFilterContainer" class="lg:col-span-3 hidden">
+                <label for="statUfmDonVi" class="block text-[11px] font-semibold text-slate-600 mb-1">Đơn vị UFM Cơ sở chính:</label>
+                <select id="statUfmDonVi" class="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs outline-none focus:ring-2 focus:ring-blue-500 truncate">
+                  <option value="Tất cả đơn vị UFM">Tất cả đơn vị UFM</option>
+                </select>
+              </div>
+
               <!-- 5. Logic Lọc Phòng Ban dành cho Công Văn Đi (Ẩn/Hiện động) -->
               <div id="statDeptFilterContainer" class="lg:col-span-3 hidden">
                 <label for="statPhongBan" class="block text-[11px] font-semibold text-slate-600 mb-1">Phòng ban ban hành:</label>
@@ -1064,6 +1072,6 @@
   </div>
 
   <!-- App Script -->
-  <script type="module" src="js/app.js?v=20261216b"></script>
+  <script type="module" src="js/app.js?v=20261216c"></script>
 </body>
 </html>

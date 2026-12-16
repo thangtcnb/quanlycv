@@ -175,6 +175,8 @@ const statEndDate = document.getElementById("statEndDate");
 const statLoaiCongVan = document.getElementById("statLoaiCongVan");
 const statNguonDenFilterContainer = document.getElementById("statNguonDenFilterContainer");
 const statNguonDenSelect = document.getElementById("statNguonDen");
+const statUfmDeptFilterContainer = document.getElementById("statUfmDeptFilterContainer");
+const statUfmDonViSelect = document.getElementById("statUfmDonVi");
 const statDeptFilterContainer = document.getElementById("statDeptFilterContainer");
 const statPhongBan = document.getElementById("statPhongBan");
 const statSubDeptFilterContainer = document.getElementById("statSubDeptFilterContainer");
@@ -192,6 +194,33 @@ const statPageSizeSelect = document.getElementById("statPageSize");
 let statCurrentPage = 1;
 let statItemsPerPage = 20;
 let currentFilteredStatItems = [];
+
+const UFM_CO_SO_CHINH_UNITS = [
+  "Ban Giám hiệu",
+  "Các Văn phòng",
+  "Phòng Công tác sinh viên",
+  "Phòng Đầu tư và Mua sắm",
+  "Phòng Khảo thí và Quản lý chất lượng",
+  "Phòng Quản lý đào tạo",
+  "Phòng Quản lý khoa học",
+  "Phòng Quản lý tài sản",
+  "Phòng Tài chính - Kế toán",
+  "Phòng Tổ chức và Pháp chế",
+  "Phòng Tuyển sinh, TT và QHDN",
+  "Các Khoa, Viện, Trung tâm",
+  "Phân hiệu Huế, Đồng Nai"
+];
+
+function populateStatUfmUnitFilter() {
+  if (!statUfmDonViSelect) return;
+  statUfmDonViSelect.innerHTML = `<option value="Tất cả đơn vị UFM">Tất cả đơn vị UFM</option>`;
+  UFM_CO_SO_CHINH_UNITS.forEach(unit => {
+    const optionEl = document.createElement("option");
+    optionEl.value = unit;
+    optionEl.textContent = unit;
+    statUfmDonViSelect.appendChild(optionEl);
+  });
+}
 
 // DOM Elements - User Management
 const addUserForm = document.getElementById("addUserForm");
@@ -1851,22 +1880,35 @@ function updateStatDeptFilterVisibility() {
     if (statDeptFilterContainer) statDeptFilterContainer.classList.remove("hidden");
     if (statNguonDenSelect) statNguonDenSelect.value = "Tất cả nguồn";
     updateStatSubDeptFilter();
-  } else if (statLoaiCongVan.value === "Công văn Đến") {
-    if (statNguonDenFilterContainer) statNguonDenFilterContainer.classList.remove("hidden");
-    if (statDeptFilterContainer) statDeptFilterContainer.classList.add("hidden");
-    if (statSubDeptFilterContainer) statSubDeptFilterContainer.classList.add("hidden");
-    if (statPhongBan) statPhongBan.value = "Tất cả phòng ban";
   } else {
-    // Tất cả
     if (statNguonDenFilterContainer) statNguonDenFilterContainer.classList.remove("hidden");
     if (statDeptFilterContainer) statDeptFilterContainer.classList.add("hidden");
     if (statSubDeptFilterContainer) statSubDeptFilterContainer.classList.add("hidden");
     if (statPhongBan) statPhongBan.value = "Tất cả phòng ban";
+    if (statDonViChiTiet) statDonViChiTiet.value = "Tất cả đơn vị chi tiết";
+  }
+
+  const showUfmUnitFilter =
+    statLoaiCongVan.value === "Công văn Đến" &&
+    statNguonDenSelect &&
+    statNguonDenSelect.value === "UFM Cơ sở chính";
+
+  if (statUfmDeptFilterContainer) {
+    if (showUfmUnitFilter) {
+      statUfmDeptFilterContainer.classList.remove("hidden");
+    } else {
+      statUfmDeptFilterContainer.classList.add("hidden");
+      if (statUfmDonViSelect) statUfmDonViSelect.value = "Tất cả đơn vị UFM";
+    }
   }
 }
 
 if (statLoaiCongVan) {
   statLoaiCongVan.addEventListener("change", updateStatDeptFilterVisibility);
+}
+
+if (statNguonDenSelect) {
+  statNguonDenSelect.addEventListener("change", updateStatDeptFilterVisibility);
 }
 
 if (statPhongBan) {
@@ -1878,6 +1920,7 @@ function runStatistics() {
   const endDate = statEndDate ? statEndDate.value : "";
   const selectedLoai = statLoaiCongVan ? statLoaiCongVan.value : "Tất cả";
   const selectedNguonDen = statNguonDenSelect ? statNguonDenSelect.value : "Tất cả nguồn";
+  const selectedUfmUnit = statUfmDonViSelect ? statUfmDonViSelect.value : "Tất cả đơn vị UFM";
   const selectedDept = statPhongBan ? statPhongBan.value : "Tất cả phòng ban";
   const selectedSubDept = statDonViChiTiet ? statDonViChiTiet.value : "Tất cả đơn vị chi tiết";
 
@@ -1901,6 +1944,16 @@ function runStatistics() {
       if (!isCongVanDen(item.loai_cong_van)) return false;
       const itemNguon = item.nguon_cong_van || (item.phong_ban === "UFM Cơ sở chính" ? "UFM Cơ sở chính" : "Khác");
       return itemNguon === selectedNguonDen;
+    });
+  }
+  if (
+    selectedLoai === "Công văn Đến" &&
+    selectedNguonDen === "UFM Cơ sở chính" &&
+    selectedUfmUnit !== "Tất cả đơn vị UFM"
+  ) {
+    filtered = filtered.filter(item => {
+      const itemUfmUnit = item.don_vi_ufm_co_so_chinh || item.don_vi_chi_tiet || "";
+      return itemUfmUnit === selectedUfmUnit;
     });
   }
   if (selectedLoai === "Công văn Đi" && selectedDept !== "Tất cả phòng ban") {
@@ -2087,6 +2140,7 @@ if (btnStatReset) {
     if (statEndDate) statEndDate.value = "";
     if (statLoaiCongVan) statLoaiCongVan.value = "Tất cả";
     if (statNguonDenSelect) statNguonDenSelect.value = "Tất cả nguồn";
+    if (statUfmDonViSelect) statUfmDonViSelect.value = "Tất cả đơn vị UFM";
     if (statPhongBan) statPhongBan.value = "Tất cả phòng ban";
     if (statDonViChiTiet) statDonViChiTiet.value = "Tất cả đơn vị chi tiết";
     updateStatDeptFilterVisibility();
@@ -2574,6 +2628,7 @@ setInterval(() => {
 document.addEventListener("DOMContentLoaded", () => {
   setupNavigationTabs();
   updateDynamicUnitField();
+  populateStatUfmUnitFilter();
   updateStatDeptFilterVisibility();
   setDefaultDate();
   autoSeedData();
