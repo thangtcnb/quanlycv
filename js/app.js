@@ -180,6 +180,7 @@ const statPhongBan = document.getElementById("statPhongBan");
 const statSubDeptFilterContainer = document.getElementById("statSubDeptFilterContainer");
 const statDonViChiTiet = document.getElementById("statDonViChiTiet");
 const btnStatFilter = document.getElementById("btnStatFilter");
+const btnStatExportExcel = document.getElementById("btnStatExportExcel");
 const btnStatReset = document.getElementById("btnStatReset");
 const statDetailTableBody = document.getElementById("statDetailTableBody");
 const statDetailBadge = document.getElementById("statDetailBadge");
@@ -2095,15 +2096,13 @@ if (btnStatReset) {
 }
 
 // -------------------------------------------------------------
-// 5. BACKUP & EXPORT DATA LOGIC (quantri & vanthu)
+// 5. BACKUP & EXPORT DATA LOGIC (quantri & vanthu + Statistics filter export)
 // -------------------------------------------------------------
-function exportToExcel() {
-  if (currentRole !== "quantri" && currentRole !== "vanthu") {
-    showNotification("Bạn không có quyền thực hiện chức năng này!", "error");
-    return;
-  }
-
-  if (!allDispatches || allDispatches.length === 0) {
+/**
+ * Export a given list of dispatches to an Excel (.xlsx) workbook with auto-fitted columns and Drive hyperlinks.
+ */
+function exportDispatchesToExcel(items, fileNamePrefix = "Danh_sach_cong_van", sheetName = "Danh sách Công văn") {
+  if (!items || items.length === 0) {
     showNotification("Không có dữ liệu công văn để xuất Excel!", "error");
     return;
   }
@@ -2125,9 +2124,9 @@ function exportToExcel() {
       "Link đính kèm"
     ];
 
-    const exportData = allDispatches.map((item) => {
+    const exportData = items.map((item) => {
       const isDen = isCongVanDen(item.loai_cong_van);
-      let displayLoai = isDen ? "CV đến" : "CV đi";
+      const displayLoai = isDen ? "CV đến" : "CV đi";
 
       let coQuan = item.co_quan_ban_hanh || item.phong_ban || "";
       if (!isDen && item.don_vi_chi_tiet) {
@@ -2179,17 +2178,46 @@ function exportToExcel() {
     worksheet["!cols"] = colWidths;
 
     const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, "Danh sách Công văn");
+    XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
 
-    const todayStr = new Date().toISOString().split("T")[0];
-    const fileName = `Danh_sach_cong_van_${todayStr}.xlsx`;
+    const todayStr = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Ho_Chi_Minh",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }).format(new Date());
+    const fileName = `${fileNamePrefix}_${todayStr}.xlsx`;
 
     XLSX.writeFile(workbook, fileName);
-    showNotification(`Đã xuất file Excel "${fileName}" thành công!`);
+    showNotification(`Đã xuất ${items.length} công văn ra file Excel "${fileName}" thành công!`);
   } catch (error) {
     console.error("Export Excel Error:", error);
     showNotification("Lỗi khi xuất file Excel: " + error.message, "error");
   }
+}
+
+function exportToExcel() {
+  if (currentRole !== "quantri" && currentRole !== "vanthu") {
+    showNotification("Bạn không có quyền thực hiện chức năng này!", "error");
+    return;
+  }
+
+  exportDispatchesToExcel(allDispatches, "Danh_sach_cong_van", "Danh sách Công văn");
+}
+
+function exportStatToExcel() {
+  if (!currentUser) {
+    showNotification("Vui lòng đăng nhập để thực hiện chức năng này!", "error");
+    return;
+  }
+
+  runStatistics();
+  if (!currentFilteredStatItems || currentFilteredStatItems.length === 0) {
+    showNotification("Không có dữ liệu công văn phù hợp với tiêu chí lọc để xuất Excel!", "error");
+    return;
+  }
+
+  exportDispatchesToExcel(currentFilteredStatItems, "Thong_ke_cong_van", "Thống kê Công văn");
 }
 
 function exportToJSON() {
@@ -2525,6 +2553,7 @@ if (excelFileInput) {
 }
 
 if (btnExportExcel) btnExportExcel.addEventListener("click", exportToExcel);
+if (btnStatExportExcel) btnStatExportExcel.addEventListener("click", exportStatToExcel);
 if (btnExportJSON) btnExportJSON.addEventListener("click", exportToJSON);
 if (headerBtnExportExcel) headerBtnExportExcel.addEventListener("click", exportToExcel);
 if (headerBtnExportJSON) headerBtnExportJSON.addEventListener("click", exportToJSON);
